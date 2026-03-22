@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventuur</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oswald:wght@400;600;700&display=swap');
+:root{
+  --bg:#0a0c0f;--panel:#111417;--panel2:#161a1f;
+  --border:#2a3040;--borderhi:#3d4f6b;
+  --accent:#4fc3f7;--orange:#f57c00;--green:#66bb6a;
+  --red:#ef5350;--purple:#b39ddb;
+  --text:#c9d6e3;--dim:#5a6a7e;--bright:#eaf2ff;
+  --mono:'Share Tech Mono',monospace;--head:'Oswald',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);pointer-events:none;z-index:9999;}
+
+/* HEADER */
+header{background:var(--panel);border-bottom:1px solid var(--borderhi);padding:8px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+header h1{font-family:var(--head);font-size:18px;font-weight:700;letter-spacing:3px;color:var(--accent);}
+.blink{animation:blink 1.2s infinite;color:var(--green);font-size:10px;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.spacer{flex:1;}
+.hbtn{background:rgba(79,195,247,0.08);border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:11px;padding:5px 12px;cursor:pointer;letter-spacing:1px;}
+.hbtn:hover{background:rgba(79,195,247,0.18);}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:280px 1fr;flex:1;overflow:hidden;}
+
+/* LEFT POOL */
+.pool-panel{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.ptitle{font-family:var(--head);font-size:10px;letter-spacing:3px;color:var(--dim);padding:8px 12px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;}
+.ptitle b{color:var(--accent);}
+.psearch{padding:6px 8px;border-bottom:1px solid var(--border);}
+.psearch input{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:4px 7px;outline:none;}
+.psearch input:focus{border-color:var(--accent);}
+.psearch input::placeholder{color:var(--dim);}
+.pfilter{display:flex;flex-wrap:wrap;gap:3px;padding:5px 8px;border-bottom:1px solid var(--border);}
+.fbtn{background:none;border:1px solid var(--border);color:var(--dim);font-family:var(--mono);font-size:9px;padding:2px 5px;cursor:pointer;}
+.fbtn:hover,.fbtn.on{border-color:var(--accent);color:var(--accent);background:rgba(79,195,247,0.08);}
+.pool{flex:1;overflow-y:auto;padding:5px;}
+.pool::-webkit-scrollbar{width:3px;}
+.pool::-webkit-scrollbar-thumb{background:var(--borderhi);}
+
+/* POOL ITEM */
+.pi{background:var(--panel2);border:1px solid var(--border);padding:4px 7px;margin-bottom:2px;cursor:grab;display:flex;align-items:flex-start;gap:5px;user-select:none;transition:border-color 0.1s,opacity 0.1s;position:relative;}
+.pi:hover{border-color:var(--accent);background:rgba(79,195,247,0.05);}.pi:hover .pi-edit-btn{opacity:1!important;pointer-events:all!important;}
+.pi.gone{opacity:0.25;border-style:dashed;}
+.pi.dragging-src{opacity:0.3;}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.pi-info{flex:1;min-width:0;}
+.pi-name{font-size:11px;color:var(--bright);line-height:1.3;}
+.pi-chips{margin-top:2px;font-size:8px;line-height:1.6;}
+.chip{display:inline-block;background:rgba(79,195,247,0.1);border:1px solid rgba(79,195,247,0.2);color:var(--accent);padding:0 3px;margin:0 2px 1px 0;}
+.chip-maas{color:var(--dim);}
+.pi-right{text-align:right;flex-shrink:0;font-size:9px;line-height:1.6;}
+.pi-qty{color:var(--orange);font-size:10px;}
+
+/* RIGHT */
+.right{display:flex;flex-direction:column;overflow:hidden;}
+.cont-area{flex:1;padding:10px;display:flex;gap:10px;flex-wrap:wrap;align-content:flex-start;overflow-y:auto;background:var(--bg);}
+.bottom{display:grid;grid-template-columns:1fr 1fr;height:180px;border-top:1px solid var(--border);flex-shrink:0;}
+.bpanel{padding:8px 12px;overflow-y:auto;}
+.bpanel::-webkit-scrollbar{width:3px;}
+.bpanel::-webkit-scrollbar-thumb{background:var(--border);}
+.bpanel+.bpanel{border-left:1px solid var(--border);}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;}
+.sbox{background:var(--panel2);border:1px solid var(--border);padding:6px 8px;}
+.slabel{font-size:8px;color:var(--dim);letter-spacing:2px;}
+.sval{font-size:16px;font-family:var(--head);color:var(--accent);}
+.log-line{font-size:10px;color:var(--dim);padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.03);}
+.log-line .ts{color:var(--accent);margin-right:5px;}
+.log-line.ok .m{color:var(--green);}
+.log-line.wn .m{color:var(--orange);}
+.log-line.er .m{color:var(--red);}
+
+/* CONTAINER CARD */
+.cc{background:var(--panel);border:1px solid var(--border);width:220px;display:flex;flex-direction:column;transition:border-color 0.15s;min-height:100px;}
+.cc.over{border-color:var(--accent);box-shadow:0 0 10px rgba(79,195,247,0.15);}
+.cc.full{border-color:var(--red);}
+.cc.nested-cont{border-color:var(--purple);opacity:0.7;}
+.cc.is-nested{border-color:var(--purple);border-left:3px solid var(--purple);}
+.cc-head{padding:6px 8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:5px;cursor:pointer;min-width:0;}
+.cc-icon{font-size:14px;flex-shrink:0;}
+.cc-name{font-family:var(--head);font-size:11px;letter-spacing:1px;color:var(--bright);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cc-count{font-size:9px;color:var(--dim);flex-shrink:0;}
+.cc-del{background:none;border:none;color:var(--dim);font-size:11px;cursor:pointer;padding:0 2px;opacity:0;flex-shrink:0;}
+.cc-head:hover .cc-del{opacity:1;}
+.cc-del:hover{color:var(--red);}
+.cc-chev{font-size:9px;color:var(--dim);flex-shrink:0;transition:transform 0.2s;}
+.cc-chev.open{transform:rotate(180deg);}
+
+/* BARS */
+.cc-bars{padding:4px 8px;border-bottom:1px solid var(--border);}
+.bar-row{display:flex;justify-content:space-between;font-size:8px;color:var(--dim);margin-bottom:2px;}
+.bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:2px;}
+.bf{height:100%;border-radius:2px;transition:width 0.3s,background 0.3s;}
+.bf.kg{background:var(--green);}
+.bf.kg.w{background:var(--orange);}
+.bf.kg.d{background:var(--red);}
+.bf.lt{background:var(--purple);}
+.bf.lt.w{background:#ff8a65;}
+.bf.lt.d{background:var(--red);}
+
+/* CONTAINER ITEMS */
+.cc-items{padding:3px 5px;overflow-y:auto;max-height:200px;}
+.cc-items.hide{display:none;}
+.cc-items::-webkit-scrollbar{width:3px;}
+.cc-items::-webkit-scrollbar-thumb{background:var(--border);}
+.ci{display:flex;align-items:center;gap:4px;padding:2px 3px;cursor:pointer;border-radius:2px;}
+.ci:hover{background:rgba(255,255,255,0.05);}
+.ci-name{flex:1;font-size:10px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ci-qty{font-size:10px;color:var(--orange);flex-shrink:0;}
+.ci-meta{font-size:8px;color:var(--dim);flex-shrink:0;white-space:nowrap;}
+.ci-rm{background:none;border:none;color:var(--dim);font-size:10px;cursor:pointer;opacity:0;padding:0 1px;flex-shrink:0;}
+.ci:hover .ci-rm{opacity:1;}
+.ci-rm:hover{color:var(--red);}
+.hint{color:var(--dim);font-size:9px;text-align:center;padding:8px;border:1px dashed var(--border);margin:3px;}
+
+/* nested container inside a container */
+.nested-tag{font-size:8px;color:var(--purple);border:1px solid var(--purple);padding:0 3px;margin-left:3px;flex-shrink:0;}
+
+/* MODALS */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:1000;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.mbox{background:var(--panel);border:1px solid var(--accent);padding:18px;min-width:310px;max-width:420px;width:92vw;max-height:88vh;overflow-y:auto;box-shadow:0 0 30px rgba(79,195,247,0.12);}
+.mtitle{font-family:var(--head);letter-spacing:2px;color:var(--accent);margin-bottom:10px;font-size:14px;}
+.mitem{color:var(--bright);font-size:12px;padding:5px 8px;background:var(--panel2);border-left:2px solid var(--accent);margin-bottom:10px;}
+
+/* QTY PICKER */
+.qpick{display:flex;align-items:center;gap:5px;padding:7px 8px;background:var(--panel2);border:1px solid var(--border);margin-bottom:10px;}
+.qpick label{font-size:10px;color:var(--dim);flex:1;line-height:1.5;}
+.qbtn{background:var(--panel);border:1px solid var(--borderhi);color:var(--text);font-family:var(--mono);font-size:14px;width:26px;height:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.qbtn:hover{border-color:var(--accent);color:var(--accent);}
+.qnum{font-family:var(--head);font-size:20px;color:var(--accent);min-width:36px;text-align:center;}
+.qmeta{font-size:9px;color:var(--dim);text-align:right;line-height:1.6;flex-shrink:0;}
+
+/* OPTIONS */
+.otitle{font-size:9px;color:var(--dim);letter-spacing:2px;margin-bottom:5px;}
+.opt{display:block;width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:10px;padding:6px 10px;margin-bottom:4px;cursor:pointer;text-align:left;transition:all 0.12s;}
+.opt:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:rgba(79,195,247,0.06);}
+.opt:disabled{opacity:0.25;cursor:not-allowed;}
+.mcancel{margin-top:7px;background:none;border:1px solid var(--border);color:var(--dim);font-family:var(--mono);font-size:10px;padding:6px;cursor:pointer;width:100%;}
+.mcancel:hover{border-color:var(--red);color:var(--red);}
+
+/* ADD CONTAINER FORM */
+.frow{margin-bottom:9px;}
+.flabel{font-size:9px;color:var(--dim);letter-spacing:1px;display:block;margin-bottom:3px;}
+.finput{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:5px 7px;outline:none;}
+.finput:focus{border-color:var(--accent);}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px;}
+.icons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px;}
+.ico{background:var(--panel2);border:1px solid var(--border);font-size:16px;width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.ico:hover,.ico.on{border-color:var(--accent);background:rgba(79,195,247,0.1);}
+.fsub{width:100%;background:rgba(79,195,247,0.1);border:1px solid var(--accent);color:var(--accent);font-family:var(--head);font-size:12px;letter-spacing:2px;padding:7px;cursor:pointer;margin-top:3px;}
+.fsub:hover{background:rgba(79,195,247,0.2);}
+
+.iedit-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px;}
+.cat-sel{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px;}
+.cat-sel-btn{background:none;border:1px solid var(--border);color:var(--dim);font-family:var(--mono);font-size:9px;padding:2px 6px;cursor:pointer;}
+.cat-sel-btn:hover,.cat-sel-btn.on{border-color:var(--green);color:var(--green);background:rgba(102,187,106,0.08);}
+.del-item-btn{margin-top:6px;width:100%;background:none;border:1px solid var(--red);color:var(--red);font-family:var(--mono);font-size:10px;padding:6px;cursor:pointer;}
+.del-item-btn:hover{background:rgba(239,83,80,0.1);}
+.import-area{width:100%;min-height:100px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:8px;outline:none;resize:vertical;}
+.import-area:focus{border-color:var(--purple);}
+.import-area::placeholder{color:var(--dim);}
+.import-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11px;}
+.import-table th{background:var(--panel2);border:1px solid var(--border);padding:4px 8px;color:var(--dim);font-size:9px;letter-spacing:1px;text-align:left;}
+.import-table td{border:1px solid var(--border);padding:3px 6px;}
+.import-table td input{background:transparent;border:none;color:var(--text);font-family:var(--mono);font-size:11px;width:100%;outline:none;}
+.import-table td input:focus{background:rgba(79,195,247,0.05);}
+.import-table .td-cat select{background:var(--panel2);border:none;color:var(--text);font-family:var(--mono);font-size:10px;width:100%;outline:none;cursor:pointer;}
+.import-table tr:hover td{background:rgba(255,255,255,0.02);}
+.file-drop{border:2px dashed var(--border);padding:12px;text-align:center;font-size:11px;color:var(--dim);cursor:pointer;margin-bottom:10px;transition:all 0.15s;}
+.file-drop:hover{border-color:var(--purple);color:var(--purple);}
+.ghost{position:fixed;pointer-events:none;background:var(--panel);border:1px solid var(--accent);padding:4px 10px;font-size:11px;color:var(--accent);z-index:9998;display:none;white-space:nowrap;box-shadow:0 4px 16px rgba(79,195,247,0.25);}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<header>
+  <h1>📦 INVENTUUR</h1>
+  <span class="blink">● LIVE</span>
+  <div class="spacer"></div>
+  <span id="save-indicator" style="font-size:9px;color:var(--dim);letter-spacing:1px;align-self:center;"></span>
+  <button class="hbtn" style="background:rgba(102,187,106,0.08);border-color:var(--green);color:var(--green)" onclick="openItemEditModal(null)">+ LISA ESE</button>
+  <button class="hbtn" style="background:rgba(179,157,219,0.08);border-color:var(--purple);color:var(--purple)" onclick="openImportModal()">⬆ IMPORDI</button>
+  <button class="hbtn" onclick="openAddModal()">+ LISA KONTEINER</button>
+  <button class="hbtn" style="border-color:var(--red);color:var(--red)" onclick="resetState()">↺ LÄHTESTA</button>
+</header>
+
+<div class="layout">
+  <!-- POOL -->
+  <div class="pool-panel">
+    <div class="ptitle">ESEMED <b id="pcount">0</b></div>
+    <div class="psearch"><input id="search" placeholder="otsi..." oninput="renderPool()"></div>
+    <div class="pfilter" id="pfilter"></div>
+    <div class="pool" id="pool"></div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="cont-area" id="cont-area"></div>
+    <div class="bottom">
+      <div class="bpanel">
+        <div class="ptitle">STATISTIKA</div>
+        <div class="stat-grid" id="stats"></div>
+      </div>
+      <div class="bpanel">
+        <div class="ptitle">LOGI</div>
+        <div id="log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MOVE MODAL -->
+<div class="overlay" id="move-modal">
+  <div class="mbox">
+    <div class="mtitle">LIIGUTA ESET</div>
+    <div class="mitem" id="m-item"></div>
+    <div class="qpick" id="qpick">
+      <label>KOGUS<br><span id="q-avail" style="font-size:9px"></span></label>
+      <button class="qbtn" onclick="dq(-10)">«</button>
+      <button class="qbtn" onclick="dq(-1)">−</button>
+      <div class="qnum" id="q-num">1</div>
+      <button class="qbtn" onclick="dq(1)">+</button>
+      <button class="qbtn" onclick="dq(10)">»</button>
+      <div class="qmeta" id="q-meta"></div>
+    </div>
+    <div class="otitle">VALI SIHTKOHT</div>
+    <div id="m-opts"></div>
+    <button class="mcancel" onclick="closeModal('move-modal')">← TÜHISTA</button>
+  </div>
+</div>
+
+<!-- ADD CONTAINER MODAL -->
+<div class="overlay" id="add-modal">
+  <div class="mbox">
+    <div class="mtitle">+ LISA KONTEINER</div>
+    <div class="frow"><div class="flabel">IKOON</div><div class="icons" id="icon-pick"></div></div>
+    <div class="frow"><div class="flabel">NIMI</div><input class="finput" id="f-name" placeholder="nt. Käru, Kast, Teine seljakott..."></div>
+    <div class="fgrid">
+      <div><div class="flabel">MAX KAAL (kg)</div><input class="finput" id="f-kg" type="number" min="0" placeholder="nt. 20"></div>
+      <div><div class="flabel">MAX RUUMALA (L)</div><input class="finput" id="f-l" type="number" min="0" placeholder="nt. 40"></div>
+    </div>
+    <button class="fsub" onclick="doAddContainer()">+ LISA</button>
+    <button class="mcancel" style="margin-top:6px" onclick="closeModal('add-modal')">← TÜHISTA</button>
+  </div>
+</div>
+
+<div class="overlay" id="import-modal">
+  <div class="mbox" style="border-color:var(--purple);min-width:500px;max-width:700px;">
+    <div class="mtitle" style="color:var(--purple)">⬆ IMPORDI ESEMED</div>
+    
+    <div class="flabel">EXCEL FAIL (.xlsx)</div>
+    <div class="file-drop" id="file-drop" onclick="document.getElementById('file-input').click()">
+      📂 Kliki või lohista .xlsx fail siia
+      <input type="file" id="file-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFileImport(this)">
+    </div>
+
+    <div class="flabel" style="margin-bottom:4px">VÕI KLEEBI TEKST (nimi → kogus → kg → L, iga rida = 1 ese)</div>
+    <textarea class="import-area" id="import-text" placeholder="Vesi&#9;4&#9;1kg&#9;1L&#10;Liha&#9;2kg&#9;1kg&#9;0.5L&#10;Leib&#9;3tk&#9;0.4&#9;0.5&#10;&#10;Eraldajad: TAB, semikoolon, koma või tühik"></textarea>
+    <div style="display:flex;gap:8px;margin-top:6px;">
+      <button class="fsub" style="background:rgba(179,157,219,0.1);border-color:var(--purple);color:var(--purple);flex:1" onclick="parseImport()">▶ PARSI</button>
+      <button class="mcancel" style="margin-top:0;flex:0 0 auto;width:auto;padding:6px 14px" onclick="closeModal('import-modal')">← TÜHISTA</button>
+    </div>
+
+    <div id="import-preview" style="display:none;margin-top:12px;">
+      <div class="flabel" style="margin-bottom:4px">EELVAADE — kontrolli ja muuda enne lisamist</div>
+      <div style="overflow-x:auto;max-height:320px;overflow-y:auto;">
+        <table class="import-table" id="import-tbl">
+          <thead><tr>
+            <th>NIMI</th><th>KOGUS</th><th>ÜHIK</th><th>KG/ühik</th><th>L/ühik</th><th>KATEGOORIA</th><th></th>
+          </tr></thead>
+          <tbody id="import-tbody"></tbody>
+        </table>
+      </div>
+      <button class="fsub" style="background:rgba(179,157,219,0.1);border-color:var(--purple);color:var(--purple);margin-top:8px" onclick="doImport()">✓ LISA KÕIK MÄNGU</button>
+    </div>
+  </div>
+</div>
+
+<div class="ghost" id="ghost"></div>
+
+<!-- ITEM EDIT MODAL -->
+<div class="overlay" id="item-edit-modal">
+  <div class="mbox" style="border-color:var(--green);">
+    <div class="mtitle" style="color:var(--green)" id="ie-title">MUUDA ESET</div>
+    <div class="frow">
+      <div class="flabel">NIMI</div>
+      <input class="finput" id="ie-name" type="text" placeholder="Eseme nimi">
+    </div>
+    <div class="frow">
+      <div class="flabel">KATEGOORIA</div>
+      <div class="cat-sel" id="ie-cat"></div>
+    </div>
+    <div class="iedit-row">
+      <div><div class="flabel">KOGUS (arv)</div><input class="finput" id="ie-n" type="number" min="1" placeholder="nt. 5"></div>
+      <div><div class="flabel">ÜHIK</div><input class="finput" id="ie-unit" type="text" placeholder="tk / pk / paar"></div>
+    </div>
+    <div class="iedit-row">
+      <div><div class="flabel">KAAL / ÜHIK (kg)</div><input class="finput" id="ie-kg" type="number" min="0" step="0.001" placeholder="nt. 0.5"></div>
+      <div><div class="flabel">RUUMALA / ÜHIK (L)</div><input class="finput" id="ie-l" type="number" min="0" step="0.001" placeholder="nt. 1.0"></div>
+    </div>
+    <button class="fsub" style="background:rgba(102,187,106,0.1);border-color:var(--green);color:var(--green)" onclick="saveItemEdit()">✓ SALVESTA</button>
+    <button class="del-item-btn" id="ie-del-btn" onclick="deleteItem()">✕ KUSTUTA ESE</button>
+    <button class="mcancel" style="margin-top:6px" onclick="closeModal('item-edit-modal')">← TÜHISTA</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════════
+const CAT_COLORS={
+  'Relvad':     '#ef5350',
+  'Laskemoon':  '#ff7043',
+  'Ravimid':    '#42a5f5',
+  'Varustus':   '#66bb6a',
+  'Söök/jook':  '#ffa726',
+  'Riided':     '#ab47bc',
+  'Tööriistad': '#78909c',
+  'Valgustus':  '#ffee58',
+  'Seljakotid': '#8d6e63',
+};
+
+const ITEMS=[
+  {id:1,  name:"Õhkpüstol",               cat:"Laskemoon",    n:1,  unit:"tk",       kg:1.2,  L:2.5},
+  {id:2,  name:"CO2 padrunid",             cat:"Laskemoon",    n:11, unit:"tk",       kg:0.12, L:0.08},
+  {id:3,  name:"Jahimehe kirves",          cat:"Relvad",    n:1,  unit:"tk",       kg:1.2,  L:1.5},
+  {id:4,  name:"Kööginuga",               cat:"Relvad",    n:2,  unit:"tk",       kg:0.2,  L:0.4},
+  {id:5,  name:"Improviseeritud oda",      cat:"Relvad",    n:1,  unit:"tk",       kg:1.0,  L:3.0},
+  {id:6,  name:"Airsoft komplekt A4",      cat:"Laskemoon",    n:1,  unit:"tk",       kg:1.5,  L:4.0},
+  {id:7,  name:"Airsoft relv",            cat:"Laskemoon",    n:3,  unit:"tk",       kg:0.65, L:2.5},
+  {id:8,  name:"Taktikaline nuga tuppes",  cat:"Relvad",    n:1,  unit:"tk",       kg:0.3,  L:0.5},
+  {id:9,  name:"Kuulivest",               cat:"Relvad",    n:2,  unit:"tk",       kg:1.5,  L:3.5},
+  {id:10, name:"Airsoft mask",             cat:"Relvad",    n:2,  unit:"tk",       kg:0.3,  L:1.5},
+  {id:11, name:"Käerauad võtmetega",       cat:"Relvad",    n:1,  unit:"paar",     kg:0.3,  L:0.3},
+  {id:12, name:"Morfiin ampull",           cat:"Ravimid",   n:66, unit:"tk",       kg:0.008,L:0.01},
+  {id:13, name:"Ketamiin ampull",          cat:"Ravimid",   n:24, unit:"tk",       kg:0.012,L:0.012},
+  {id:14, name:"Adrenaliin EpiPen",        cat:"Ravimid",   n:6,  unit:"tk",       kg:0.03, L:0.05},
+  {id:15, name:"Diasepaam",               cat:"Ravimid",   n:42, unit:"pk",       kg:0.01, L:0.05},
+  {id:16, name:"Nitrasepaam",             cat:"Ravimid",   n:32, unit:"pk",       kg:0.01, L:0.05},
+  {id:17, name:"Kodeiin",                 cat:"Ravimid",   n:28, unit:"pk",       kg:0.01, L:0.05},
+  {id:18, name:"Ibuprofeen",              cat:"Ravimid",   n:51, unit:"pk",       kg:0.01, L:0.06},
+  {id:19, name:"Paratsetamool",           cat:"Ravimid",   n:50, unit:"pk",       kg:0.01, L:0.06},
+  {id:20, name:"Amoksitsilliin",          cat:"Ravimid",   n:59, unit:"pk",       kg:0.01, L:0.06},
+  {id:21, name:"Tsiprofloksatsiin",       cat:"Ravimid",   n:18, unit:"pk",       kg:0.01, L:0.06},
+  {id:22, name:"Doksütsükliin",           cat:"Ravimid",   n:18, unit:"pk",       kg:0.01, L:0.06},
+  {id:23, name:"Metronidasool",           cat:"Ravimid",   n:12, unit:"pk",       kg:0.01, L:0.06},
+  {id:24, name:"Vitamiin C",              cat:"Ravimid",   n:10, unit:"purk",     kg:0.1,  L:0.25},
+  {id:25, name:"Vitamiin D",              cat:"Ravimid",   n:10, unit:"purk",     kg:0.1,  L:0.25},
+  {id:26, name:"Multivitamiinid",         cat:"Ravimid",   n:3,  unit:"purk",     kg:0.1,  L:0.25},
+  {id:27, name:"Sidemed",                cat:"Ravimid",   n:9,  unit:"kast",     kg:0.1,  L:0.5},
+  {id:28, name:"Marlilapid",             cat:"Ravimid",   n:8,  unit:"kast",     kg:0.05, L:0.3},
+  {id:29, name:"Latekskindad",           cat:"Ravimid",   n:14, unit:"kast",     kg:0.1,  L:0.4},
+  {id:30, name:"Haavaõmbluskomplekt",    cat:"Ravimid",   n:16, unit:"tk",       kg:0.05, L:0.15},
+  {id:31, name:"Desinfektsioon",         cat:"Ravimid",   n:16, unit:"pudel",    kg:0.2,  L:0.5},
+  {id:32, name:"Plaastrid",              cat:"Ravimid",   n:4,  unit:"komplekt", kg:0.05, L:0.1},
+  {id:33, name:"Sidumisvatt",            cat:"Ravimid",   n:4,  unit:"komplekt", kg:0.05, L:0.2},
+  {id:34, name:"Köharavim",              cat:"Ravimid",   n:1,  unit:"pudel",    kg:0.2,  L:0.25},
+  {id:35, name:"Süstlad",               cat:"Ravimid",   n:40, unit:"tk",       kg:0.005,L:0.015},
+  {id:36, name:"Telk 6-kohaline",        cat:"Varustus",  n:1,  unit:"tk",       kg:15.0, L:25.0},
+  {id:37, name:"Matkamagamiskott",       cat:"Varustus",  n:1,  unit:"tk",       kg:1.5,  L:5.0},
+  {id:38, name:"Matkaseljakott 65L",     cat:"Seljakotid",  n:1,  unit:"tk",       kg:1.5,  L:4.0},
+  {id:39, name:"Katelokk + taldrikud",   cat:"Varustus",  n:1,  unit:"komplekt", kg:0.8,  L:2.0},
+  {id:40, name:"Alumiiniumpott 8L",      cat:"Varustus",  n:1,  unit:"tk",       kg:0.6,  L:8.5},
+  {id:41, name:"Plastlehter",            cat:"Tööriistad",  n:1,  unit:"tk",       kg:0.1,  L:0.5},
+  {id:42, name:"Äravooluvoolik",         cat:"Tööriistad",  n:1,  unit:"tk",       kg:0.5,  L:2.0},
+  {id:43, name:"Küünal",                cat:"Valgustus",  n:13, unit:"tk",       kg:0.04, L:0.12},
+  {id:44, name:"Tikud",                 cat:"Varustus",  n:4,  unit:"pk",       kg:0.02, L:0.05},
+  {id:45, name:"Kompass",               cat:"Varustus",  n:1,  unit:"tk",       kg:0.1,  L:0.1},
+  {id:46, name:"Tulemasin",             cat:"Varustus",  n:4,  unit:"tk",       kg:0.03, L:0.05},
+  {id:47, name:"Patarei",               cat:"Varustus",  n:8,  unit:"tk",       kg:0.04, L:0.05},
+  {id:48, name:"Esmaabikomplekt",        cat:"Ravimid",  n:1,  unit:"tk",       kg:0.5,  L:1.5},
+  {id:49, name:"Köis ~10m",             cat:"Varustus",  n:1,  unit:"tk",       kg:0.5,  L:1.0},
+  {id:50, name:"Köis ~20m",             cat:"Varustus",  n:1,  unit:"tk",       kg:1.0,  L:2.0},
+  {id:51, name:"Pikenduskaabel 20m",     cat:"Tööriistad",  n:1,  unit:"tk",       kg:1.0,  L:2.5},
+  {id:52, name:"Käsisaag",              cat:"Tööriistad",  n:1,  unit:"tk",       kg:0.4,  L:0.8},
+  {id:53, name:"Universaalsaag",         cat:"Tööriistad",  n:1,  unit:"tk",       kg:0.5,  L:1.0},
+  {id:54, name:"Relakas",               cat:"Tööriistad",  n:1,  unit:"tk",       kg:1.0,  L:3.0},
+  {id:55, name:"Kettsaag (aku)",         cat:"Tööriistad",  n:1,  unit:"tk",       kg:3.5,  L:6.0},
+  {id:56, name:"Generaator Makita",      cat:"Tööriistad",  n:1,  unit:"tk",       kg:68.0, L:80.0},
+  {id:57, name:"Laadija",               cat:"Tööriistad",  n:4,  unit:"tk",       kg:0.2,  L:0.3},
+  {id:58, name:"Aku",                  cat:"Tööriistad",  n:10, unit:"tk",       kg:0.5,  L:0.6},
+  {id:59, name:"Akulamp",              cat:"Valgustus",  n:2,  unit:"tk",       kg:0.4,  L:0.6},
+  {id:60, name:"PDC1200 salvesti",       cat:"Tööriistad",  n:1,  unit:"tk",       kg:0.6,  L:1.0},
+  {id:61, name:"Taktikaline vöö",        cat:"Varustus",  n:2,  unit:"tk",       kg:0.15, L:0.3},
+  {id:62, name:"Seljakott must 40L",     cat:"Seljakotid",  n:1,  unit:"tk",       kg:0.8,  L:3.0},
+  {id:63, name:"Teip (rull)",           cat:"Tööriistad",  n:9,  unit:"rull",     kg:0.1,  L:0.4},
+  {id:64, name:"Forclaz 50L seljakott",  cat:"Seljakotid",  n:1,  unit:"tk",       kg:1.2,  L:3.5},
+  {id:65, name:"Magamiskott -10°C",      cat:"Varustus",  n:1,  unit:"tk",       kg:2.0,  L:8.0},
+  {id:66, name:"Pasta",                 cat:"Söök/jook",      n:8,  unit:"pk",       kg:0.5,  L:1.0},
+  {id:67, name:"Konserv",               cat:"Söök/jook",      n:17, unit:"tk",       kg:0.32, L:0.45},
+  {id:68, name:"Riis",                  cat:"Söök/jook",      n:1,  unit:"pk",       kg:1.0,  L:1.5},
+  {id:69, name:"Vesi",                  cat:"Söök/jook",      n:4,  unit:"L",        kg:1.0,  L:1.1},
+  {id:70, name:"Sigaretipakk",          cat:"Söök/jook",      n:1,  unit:"pk",       kg:0.1,  L:0.1},
+  {id:71, name:"Tulemasin (toit)",       cat:"Söök/jook",      n:4,  unit:"tk",       kg:0.03, L:0.05},
+  {id:72, name:"Viin 0.5L",             cat:"Söök/jook",      n:1,  unit:"pudel",    kg:0.5,  L:0.6},
+  {id:73, name:"Energiabatoon",          cat:"Söök/jook",      n:4,  unit:"tk",       kg:0.05, L:0.08},
+  {id:74, name:"Tume sulejope",          cat:"Riided",    n:1,  unit:"tk",       kg:0.8,  L:4.0},
+  {id:75, name:"Hall villane sviiter",   cat:"Riided",    n:1,  unit:"tk",       kg:0.4,  L:2.0},
+  {id:76, name:"Matkapüksid",           cat:"Riided",    n:1,  unit:"tk",       kg:0.3,  L:1.5},
+  {id:77, name:"Matkajalanõud",          cat:"Riided",    n:1,  unit:"paar",     kg:0.8,  L:3.5},
+  {id:78, name:"Nokamüts",              cat:"Riided",    n:1,  unit:"tk",       kg:0.1,  L:0.5},
+  {id:79, name:"Nahkkindad",            cat:"Riided",    n:1,  unit:"paar",     kg:0.2,  L:0.4},
+  {id:80, name:"Vihmakeep roheline",     cat:"Riided",    n:1,  unit:"tk",       kg:0.4,  L:2.5},
+  {id:81, name:"JSP Force10 täismask",   cat:"Riided",    n:2,  unit:"tk",       kg:0.5,  L:2.0},
+  {id:82, name:"Filtrid (org. aurude vastu)",cat:"Riided", n:8, unit:"tk",       kg:0.05, L:0.15},
+  {id:83, name:"Kummisaapad",           cat:"Riided",    n:2,  unit:"paar",     kg:0.75, L:4.0},
+  {id:84, name:"Veekindlad tööpüksid",   cat:"Riided",    n:2,  unit:"tk",       kg:0.4,  L:2.0},
+  {id:85, name:"Veekindel tööjope",      cat:"Riided",    n:2,  unit:"tk",       kg:0.6,  L:3.0},
+  {id:86, name:"Kummikindad",           cat:"Riided",    n:4,  unit:"paar",     kg:0.1,  L:0.3},
+  {id:87, name:"Sularaha ~540€",         cat:"Varustus",n:1,  unit:"komplekt", kg:0.1,  L:0.1},
+  {id:88, name:"Kortermaja võtmed",      cat:"Varustus",n:1,  unit:"komplekt", kg:0.1,  L:0.05},
+  {id:89, name:"Teekaart lamineeritud",  cat:"Varustus",n:1,  unit:"tk",       kg:0.1,  L:0.15},
+  {id:90, name:"Kompositvibu",           cat:"Laskemoon",     n:2,  unit:"tk",       kg:1.0,  L:5.0},
+  {id:91, name:"Armbalt Decathlon",      cat:"Laskemoon",     n:1,  unit:"tk",       kg:2.5,  L:6.0},
+  {id:92, name:"Alumiiniumnool",         cat:"Laskemoon",     n:48, unit:"tk",       kg:0.025,L:0.05},
+  {id:93, name:"Karbonool",             cat:"Laskemoon",     n:12, unit:"tk",       kg:0.02, L:0.04},
+  {id:94, name:"Lahtine nool (~alu)",    cat:"Laskemoon",     n:15, unit:"tk",       kg:0.025,L:0.05},
+  {id:95, name:"Vibunöör (varuosa)",     cat:"Laskemoon",     n:4,  unit:"tk",       kg:0.03, L:0.05},
+  {id:96, name:"Käekaitse nahk",         cat:"Laskemoon",     n:3,  unit:"tk",       kg:0.07, L:0.15},
+  {id:97, name:"Sõrmik nahk 3-sõrme",   cat:"Laskemoon",     n:2,  unit:"komplekt", kg:0.05, L:0.08},
+  {id:98, name:"Täppissihik vibule",     cat:"Laskemoon",     n:2,  unit:"tk",       kg:0.1,  L:0.2},
+  {id:99, name:"Vibukott",              cat:"Seljakotid",     n:1,  unit:"tk",       kg:0.5,  L:2.0},
+  {id:100,name:"Pealamp Forclaz 200lm",  cat:"Valgustus", n:1,  unit:"tk",       kg:0.09, L:0.15},
+  {id:101,name:"Pealamp 350lm USB",      cat:"Valgustus", n:2,  unit:"tk",       kg:0.12, L:0.2},
+  {id:102,name:"Nailonköis 50m 8mm",     cat:"Varustus",    n:1,  unit:"tk",       kg:3.5,  L:4.0},
+  {id:103,name:"Paraakord 30m rull",     cat:"Varustus",    n:2,  unit:"rull",     kg:0.4,  L:0.5},
+  {id:104,name:"Plastiksidemeid 100tk",  cat:"Tööriistad",    n:1,  unit:"pakk",     kg:0.2,  L:0.3},
+  {id:105,name:"Geonaute kompass",       cat:"Varustus",    n:2,  unit:"tk",       kg:0.05, L:0.1},
+  {id:106,name:"Spordigeel",            cat:"Söök/jook", n:40, unit:"tk",       kg:0.05, L:0.07},
+  {id:107,name:"Energiabatoon sport",    cat:"Söök/jook", n:60, unit:"tk",       kg:0.05, L:0.08},
+  {id:108,name:"Elektrolüüdipulber",     cat:"Söök/jook", n:4,  unit:"tuub",     kg:0.1,  L:0.15},
+  {id:109,name:"Lihtvibu (plastikkäepide)",   cat:"Laskemoon",  n:3,  unit:"tk",    kg:0.8,  L:4.0},
+  {id:110,name:"Harjutusmärklaud (vaht)",     cat:"Laskemoon",  n:1,  unit:"tk",    kg:2.0,  L:15.0},
+  {id:111,name:"Laadia seljakott PDC1200",     cat:"Tööriistad", n:1,  unit:"tk",    kg:3.5,  L:12.0},
+  {id:112,name:"Inverter MAKITA IV180",        cat:"Tööriistad", n:1,  unit:"tk",    kg:1.5,  L:3.0},
+  {id:113,name:"Quechua 30L seljakott",        cat:"Seljakotid", n:1,  unit:"tk",    kg:0.7,  L:2.5},
+];
+
+// ═══════════════════════════════════════════════════════════════════
+// CONTAINERS — each has id, name, icon, maxKg, maxL, parentId (optional)
+// ═══════════════════════════════════════════════════════════════════
+let containers = [
+  {id:'maas',  name:'BAAS',  icon:'🏠', maxKg:99999, maxL:99999, parentId:null},
+  {id:'pagasnik', name:'PAGASNIK',       icon:'🚗', maxKg:300,   maxL:600,   parentId:null},
+  {id:'tagaiste', name:'TAGAISTE',       icon:'💺', maxKg:50,    maxL:120,   parentId:null},
+  {id:'sk65',  name:'SELJAKOTT 65L',    icon:'🎒', maxKg:25,    maxL:65,    parentId:null},
+  {id:'sk40',  name:'SELJAKOTT MUST 40L',icon:'🎒',maxKg:18,    maxL:40,    parentId:null},
+  {id:'vibuk', name:'VIBUKOTT',          icon:'🏹', maxKg:10,    maxL:20,    parentId:null},
+  {id:'kaed',  name:'KÄES / TASKUD',    icon:'🤲', maxKg:5,     maxL:8,     parentId:null},
+];
+
+// ═══════════════════════════════════════════════════════════════════
+// STATE — itemQty[itemId][cid] = count
+//         contParent[cid] = parentCid | null  (where container itself is stored)
+// ═══════════════════════════════════════════════════════════════════
+const itemQty = {};   // items distribution
+const contParent = {};// which container holds each container (null = top-level)
+
+function initItemQty() {
+  ITEMS.forEach(item => {
+    if (!itemQty[item.id]) {
+      itemQty[item.id] = { maas: item.n };
+      containers.forEach(c => { if (!itemQty[item.id][c.id]) itemQty[item.id][c.id] = 0; });
+    }
+  });
+}
+initItemQty();
+containers.forEach(c => { contParent[c.id] = null; });
+
+// ═══════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════
+const gc = cat => CAT_COLORS[cat] || '#90a4ae';
+const iqty = (id, cid) => itemQty[id]?.[cid] ?? 0;
+
+// items directly in a container
+function itemsIn(cid) {
+  return ITEMS.filter(i => iqty(i.id, cid) > 0);
+}
+// containers directly inside a container
+function contsIn(cid) {
+  return containers.filter(c => c.id !== 'maas' && contParent[c.id] === cid);
+}
+// direct item weight/vol in container (not counting nested containers)
+function directKg(cid) { return ITEMS.reduce((s,i) => s + iqty(i.id,cid)*i.kg, 0); }
+function directL(cid)  { return ITEMS.reduce((s,i) => s + iqty(i.id,cid)*i.L,  0); }
+// total (recursive) weight/vol including nested containers
+function totalKg(cid) {
+  return directKg(cid) + contsIn(cid).reduce((s,c) => s + totalKg(c.id), 0);
+}
+function totalL(cid) {
+  return directL(cid) + contsIn(cid).reduce((s,c) => s + totalL(c.id), 0);
+}
+// all ancestor cids of a container
+function ancestors(cid) {
+  const res = [];
+  let p = contParent[cid];
+  while (p) { res.push(p); p = contParent[p]; }
+  return res;
+}
+// top-level containers (no parent, excluding maas which we show separately)
+function topLevelConts() {
+  return containers.filter(c => c.id !== 'maas' && !contParent[c.id]);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LOG
+// ═══════════════════════════════════════════════════════════════════
+let logs = [];
+function log(msg, type='') {
+  const d = new Date();
+  const ts = [d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+  logs.unshift({ts,msg,type});
+  if (logs.length > 60) logs.pop();
+  document.getElementById('log').innerHTML = logs.map(e =>
+    `<div class="log-line ${e.type}"><span class="ts">${e.ts}</span><span class="m">${e.msg}</span></div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// STATS
+// ═══════════════════════════════════════════════════════════════════
+function renderStats() {
+  const tN = ITEMS.reduce((s,i)=>s+i.n,0);
+  const pN = ITEMS.reduce((s,i)=>s+i.n-iqty(i.id,'maas'),0);
+  const pKg = ITEMS.reduce((s,i)=>s+(i.n-iqty(i.id,'maas'))*i.kg,0);
+  const pL  = ITEMS.reduce((s,i)=>s+(i.n-iqty(i.id,'maas'))*i.L, 0);
+  document.getElementById('stats').innerHTML = `
+    <div class="sbox"><div class="slabel">PAKITUD</div><div class="sval">${pN}/${tN}</div></div>
+    <div class="sbox"><div class="slabel">PAKITUD KG</div><div class="sval">${pKg.toFixed(1)}</div></div>
+    <div class="sbox"><div class="slabel">PAKITUD L</div><div class="sval">${pL.toFixed(1)}</div></div>
+    <div class="sbox"><div class="slabel">BAAS</div><div class="sval">${ITEMS.reduce((s,i)=>s+iqty(i.id,'maas'),0)}</div></div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FILTER
+// ═══════════════════════════════════════════════════════════════════
+let activeCat = 'Kõik';
+function renderFilter() {
+  const allCats = Object.keys(CAT_COLORS);
+  if (CAT_COLORS['Määramata'] && !allCats.includes('Määramata')) allCats.push('Määramata');
+  const cats = ['Kõik',...allCats,'Konteinerid'];
+  document.getElementById('pfilter').innerHTML = cats.map(c =>
+    `<button class="fbtn ${activeCat===c?'on':''}" onclick="setCat('${c}')">${c}</button>`
+  ).join('');
+}
+function setCat(c) { activeCat=c; renderFilter(); renderPool(); }
+
+// ═══════════════════════════════════════════════════════════════════
+// POOL
+// ═══════════════════════════════════════════════════════════════════
+
+function renderContainerPool(q='') {
+  const conts = containers.filter(c => c.id !== 'maas' &&
+    c.name.toLowerCase().includes(q.toLowerCase()));
+  document.getElementById('pcount').textContent = conts.length;
+  document.getElementById('pool').innerHTML = conts.map(c => {
+    const kg = totalKg(c.id), vol = totalL(c.id);
+    const parentName = contParent[c.id] ? containers.find(x=>x.id===contParent[c.id])?.name : 'Top-level';
+    const depth = ancestors(c.id).length;
+    const indent = '&nbsp;&nbsp;'.repeat(depth);
+    return `<div class="pi" style="cursor:default"
+      draggable="true" ondragstart="onContDragStart(event,'${c.id}')"
+      onclick="openContMove('${c.id}')">
+      <span style="font-size:16px;flex-shrink:0">${c.icon}</span>
+      <div class="pi-info">
+        <div class="pi-name">${indent}${c.name}</div>
+        <div class="pi-chips"><span class="chip-maas">${parentName}</span></div>
+      </div>
+      <div class="pi-right">
+        <div style="color:var(--green);font-size:9px">${kg.toFixed(1)}kg</div>
+        <div style="color:var(--purple);font-size:9px">${vol.toFixed(1)}L</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderPool() {
+  const q = document.getElementById('search').value.toLowerCase();
+  // Konteinerid = special: show containers list instead of items
+  if (activeCat === 'Konteinerid') {
+    renderContainerPool(q);
+    return;
+  }
+  const items = ITEMS.filter(i =>
+    (activeCat==='Kõik'||i.cat===activeCat) &&
+    (i.name.toLowerCase().includes(q)||i.cat.toLowerCase().includes(q))
+  );
+  document.getElementById('pcount').textContent = items.length;
+  document.getElementById('pool').innerHTML = items.map(item => {
+    const maas = iqty(item.id,'maas');
+    const gone = maas===0;
+    let chips = '';
+    containers.filter(c=>c.id!=='maas').forEach(c => {
+      const q2 = iqty(item.id,c.id);
+      if (q2>0) chips += `<span class="chip">${c.icon}${q2}${item.unit}</span>`;
+    });
+    if (maas>0) chips += `<span class="chip chip-maas">+${maas} baas</span>`;
+    return `<div class="pi ${gone?'gone':''}" draggable="true" data-id="${item.id}"
+      ondragstart="onItemDragStart(event,${item.id})"
+      onclick="openItemMove(${item.id},'maas')">
+      <button style="position:absolute;inset:0;margin:auto;width:28px;height:28px;background:none;border:none;color:var(--accent);font-size:16px;cursor:pointer;opacity:0;transition:opacity 0.15s;display:flex;align-items:center;justify-content:center;pointer-events:none;" 
+        class="pi-edit-btn" onclick="event.stopPropagation();openItemEditModal(${item.id})" title="Muuda">✏</button>
+      <div class="dot" style="background:${gc(item.cat)}"></div>
+      <div class="pi-info">
+        <div class="pi-name">${item.name}</div>
+        ${chips?`<div class="pi-chips">${chips}</div>`:''}
+      </div>
+      <div class="pi-right">
+        <div class="pi-qty">${item.n} ${item.unit}</div>
+        <div style="color:var(--dim);font-size:9px">${(item.kg*item.n).toFixed(2)}kg</div>
+        <div style="color:var(--purple);font-size:9px">${(item.L*item.n).toFixed(2)}L</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CONTAINERS RENDER
+// ═══════════════════════════════════════════════════════════════════
+const expanded = {};
+function isExp(cid) { return expanded[cid] !== false; }
+
+function barHtml(pct, cls) {
+  const fc = pct>90?'d':pct>70?'w':'';
+  return `<div class="bar"><div class="bf ${cls} ${fc}" style="width:${Math.min(100,pct)}%"></div></div>`;
+}
+
+function renderContainerCard(c, depth=0) {
+  const kg = totalKg(c.id), vol = totalL(c.id);
+  const kgPct = c.maxKg>=99999 ? 0 : Math.min(100,(kg/c.maxKg)*100);
+  const lPct  = c.maxL>=99999  ? 0 : Math.min(100,(vol/c.maxL)*100);
+  const atLimit = (kgPct>95||lPct>95);
+  const exp = isExp(c.id);
+  const nested = contsIn(c.id);
+  const items  = itemsIn(c.id);
+  const totalCount = items.reduce((s,i)=>s+iqty(i.id,c.id),0) + nested.length;
+  const kgLabel = c.maxKg>=99999 ? `${kg.toFixed(1)}kg` : `${kg.toFixed(1)}/${c.maxKg}kg`;
+  const lLabel  = c.maxL>=99999  ? `${vol.toFixed(1)}L` : `${vol.toFixed(1)}/${c.maxL}L`;
+
+  const nestedHtml = nested.map(nc => {
+    const nkg = totalKg(nc.id), nL = totalL(nc.id);
+    return `<div class="ci" onclick="openContMove('${nc.id}')" 
+      draggable="true" ondragstart="onContDragStart(event,'${nc.id}')">
+      <span style="font-size:12px">${nc.icon}</span>
+      <span class="ci-name">${nc.name}</span>
+      <span class="nested-tag">KONTEINER</span>
+      <span class="ci-meta">${nkg.toFixed(1)}kg ${nL.toFixed(1)}L</span>
+      <button class="ci-rm" onclick="removeContFromParent(event,'${nc.id}')" title="Võta välja">✕</button>
+    </div>`;
+  }).join('');
+
+  const itemsHtml = items.map(item => {
+    const q = iqty(item.id,c.id);
+    return `<div class="ci" onclick="openItemMove(${item.id},'${c.id}')">
+      <div class="dot" style="width:5px;height:5px;background:${gc(item.cat)};border-radius:50%;flex-shrink:0"></div>
+      <span class="ci-name">${item.name}</span>
+      <span class="ci-qty">${q}${item.unit}</span>
+      <span class="ci-meta">${(q*item.kg).toFixed(2)}kg ${(q*item.L).toFixed(2)}L</span>
+      <button class="ci-rm" onclick="returnItem(event,${item.id},'${c.id}')" title="Tagasi maasse">✕</button>
+    </div>`;
+  }).join('');
+
+  const parentCid = contParent[c.id];
+  const parentName = parentCid ? (containers.find(x=>x.id===parentCid)?.name||'') : null;
+  const breadcrumb = parentName ? `<span style="font-size:8px;color:var(--purple);margin-left:4px;flex-shrink:0">⊂ ${parentName}</span>` : '';
+  return `<div class="cc ${atLimit?'full':''} ${parentCid?'is-nested':''}" id="cc-${c.id}"
+    ondragover="onDragOver(event,'${c.id}')"
+    ondragleave="onDragLeave(event,'${c.id}')"
+    ondrop="onDrop(event,'${c.id}')">
+    <div class="cc-head" onclick="toggleExp('${c.id}')">
+      <span class="cc-icon">${c.icon}</span>
+      <span class="cc-name">${c.name}</span>
+      ${breadcrumb}
+      <span class="cc-count">${totalCount}</span>
+      <button class="cc-del" onclick="deleteContainer(event,'${c.id}')" title="Eemalda">✕</button>
+      <span class="cc-chev ${exp?'open':''}">▼</span>
+    </div>
+    <div class="cc-bars">
+      <div class="bar-row">
+        <span style="color:var(--green)">⬤ ${kgLabel}</span>
+        <span style="color:var(--purple)">⬤ ${lLabel}</span>
+      </div>
+      ${barHtml(kgPct,'kg')}${barHtml(lPct,'lt')}
+    </div>
+    <div class="cc-items ${exp?'':'hide'}">
+      ${(nestedHtml+itemsHtml) || `<div class="hint">lohista siia</div>`}
+    </div>
+  </div>`;
+}
+
+function renderContainers() {
+  // ALL containers shown as cards — nested ones show breadcrumb in header
+  const maas = containers.find(c=>c.id==='maas');
+  const others = containers.filter(c=>c.id!=='maas');
+  document.getElementById('cont-area').innerHTML =
+    others.map(c => renderContainerCard(c)).join('') +
+    renderContainerCard(maas);
+}
+
+function toggleExp(cid) {
+  expanded[cid] = !isExp(cid);
+  const items = document.getElementById(`cc-${cid}`)?.querySelector('.cc-items');
+  const chev  = document.getElementById(`cc-${cid}`)?.querySelector('.cc-chev');
+  if (items) items.classList.toggle('hide', !isExp(cid));
+  if (chev)  chev.classList.toggle('open', isExp(cid));
+}
+
+function returnItem(e, id, cid) {
+  e.stopPropagation();
+  const q = iqty(id,cid);
+  if (!q) return;
+  itemQty[id][cid] = 0;
+  itemQty[id]['maas'] = (itemQty[id]['maas']||0) + q;
+  const item = ITEMS.find(i=>i.id===id);
+  log(`${q}× ${item.name} → BAAS`,'wn');
+  renderAll();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ADD / DELETE CONTAINER
+// ═══════════════════════════════════════════════════════════════════
+const ICONS = ['🎒','🚗','💺','🏠','🧳','📦','🗃️','🪣','🎪','🛻','⛺','🛒','🪖','🧰','🎣','🏕️','🚐','🛖'];
+let selIcon = '🎒';
+
+function openAddModal() {
+  selIcon = '🎒';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-kg').value = '';
+  document.getElementById('f-l').value = '';
+  document.getElementById('icon-pick').innerHTML = ICONS.map(ic =>
+    `<div class="ico ${ic===selIcon?'on':''}" onclick="pickIcon('${ic}')">${ic}</div>`
+  ).join('');
+  openModal('add-modal');
+}
+function pickIcon(ic) {
+  selIcon = ic;
+  document.querySelectorAll('.ico').forEach(el => el.classList.toggle('on', el.textContent===ic));
+}
+function doAddContainer() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { document.getElementById('f-name').focus(); return; }
+  const maxKg = parseFloat(document.getElementById('f-kg').value)||99999;
+  const maxL  = parseFloat(document.getElementById('f-l').value)||99999;
+  const id = 'c'+Date.now();
+  containers.push({id, name:name.toUpperCase(), icon:selIcon, maxKg, maxL, parentId:null});
+  ITEMS.forEach(item => { itemQty[item.id][id] = 0; });
+  contParent[id] = null;
+  log(`+ ${selIcon} ${name} (${maxKg}kg / ${maxL}L)`,'ok');
+  closeModal('add-modal');
+  renderAll();
+}
+
+function deleteContainer(e, cid) {
+  e.stopPropagation();
+  if (cid === 'maas') return;
+  const c = containers.find(x=>x.id===cid);
+  // return all items to maas
+  ITEMS.forEach(item => {
+    const q = itemQty[item.id][cid]||0;
+    if (q) { itemQty[item.id]['maas'] = (itemQty[item.id]['maas']||0)+q; itemQty[item.id][cid]=0; }
+  });
+  // nested containers become top-level
+  containers.filter(x=>contParent[x.id]===cid).forEach(x=>{ contParent[x.id]=null; });
+  containers = containers.filter(x=>x.id!==cid);
+  log(`✕ ${c.icon} ${c.name} eemaldatud`,'wn');
+  renderAll();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MOVE CONTAINER INTO ANOTHER CONTAINER
+// ═══════════════════════════════════════════════════════════════════
+function openContMove(cid) {
+  // Open a simple modal to pick where to put this container
+  const c = containers.find(x=>x.id===cid);
+  currentContMove = cid;
+  const opts = containers
+    .filter(x => x.id!==cid && x.id!=='maas' && !ancestors(cid).includes(x.id))
+    .map(x => {
+      const isCur = contParent[cid]===x.id;
+      return `<button class="opt ${isCur?'':''}${isCur?' disabled':''}" ${isCur?'disabled':''} onclick="doContMove('${x.id}')">
+        ${x.icon} ${x.name}
+        <span style="float:right;font-size:9px;color:var(--dim)">${totalKg(x.id).toFixed(1)}/${x.maxKg}kg</span>
+      </button>`;
+    }).join('');
+  const topOpt = contParent[cid]!==null
+    ? `<button class="opt" onclick="doContMove(null)">🏠 TOP-LEVEL (välja võtta)</button>`
+    : '';
+  document.getElementById('m-item').textContent = `${c.icon} ${c.name}`;
+  document.getElementById('qpick').style.display = 'none';
+  document.getElementById('m-opts').innerHTML = topOpt + opts;
+  openModal('move-modal');
+}
+let currentContMove = null;
+function doContMove(targetCid) {
+  if (!currentContMove) return;
+  contParent[currentContMove] = targetCid;
+  const c = containers.find(x=>x.id===currentContMove);
+  const t = targetCid ? containers.find(x=>x.id===targetCid) : null;
+  log(`${c.icon} ${c.name} → ${t ? t.name : 'top-level'}`,'ok');
+  currentContMove = null;
+  closeModal('move-modal');
+  renderAll();
+}
+function removeContFromParent(e, cid) {
+  e.stopPropagation();
+  contParent[cid] = null;
+  const c = containers.find(x=>x.id===cid);
+  log(`${c.icon} ${c.name} → top-level`,'wn');
+  renderAll();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MOVE ITEM MODAL
+// ═══════════════════════════════════════════════════════════════════
+let mId=null, mFrom=null, mQty=1;
+
+function openItemMove(itemId, fromCid) {
+  currentContMove = null;
+  mId = itemId; mFrom = fromCid;
+  const item = ITEMS.find(i=>i.id===itemId);
+  const avail = iqty(itemId, fromCid);
+  if (avail <= 0) { log('Ei ole saadaval — vali konteinerist või maast','wn'); return; }
+  mQty = 1;
+  document.getElementById('m-item').innerHTML =
+    `${item.name} &nbsp;<span style="color:var(--orange)">${item.n} ${item.unit}</span> <span style="color:var(--dim);font-size:10px">${item.kg}kg / ${item.L}L per ${item.unit}</span>`;
+  const qp = document.getElementById('qpick');
+  if (avail > 1) {
+    qp.style.display = 'flex';
+    document.getElementById('q-avail').textContent = `saadaval: ${avail} ${item.unit}`;
+    updateQtyDisplay(item, avail);
+  } else {
+    qp.style.display = 'none';
+    mQty = 1;
+  }
+  buildItemOpts(item, avail);
+  openModal('move-modal');
+}
+
+function updateQtyDisplay(item, avail) {
+  mQty = Math.max(1, Math.min(avail, mQty));
+  document.getElementById('q-num').textContent = mQty;
+  document.getElementById('q-meta').innerHTML = `${(mQty*item.kg).toFixed(3)}kg<br>${(mQty*item.L).toFixed(3)}L`;
+  buildItemOpts(item, avail);
+}
+
+function dq(d) {
+  if (!mId) return;
+  const item = ITEMS.find(i=>i.id===mId);
+  const avail = iqty(mId, mFrom);
+  mQty = Math.max(1, Math.min(avail, mQty+d));
+  updateQtyDisplay(item, avail);
+}
+
+function buildItemOpts(item, avail) {
+  document.getElementById('m-opts').innerHTML = containers
+    .filter(c => c.id !== mFrom)
+    .map(c => {
+      const addKg = mQty*item.kg, addL = mQty*item.L;
+      const curKg = totalKg(c.id), curL = totalL(c.id);
+      const overKg = c.maxKg<99999 && (curKg+addKg)>c.maxKg;
+      const overL  = c.maxL<99999  && (curL+addL)>c.maxL;
+      const over   = overKg||overL;
+      const already = iqty(item.id,c.id);
+      const kgTxt = c.maxKg<99999 ? `${curKg.toFixed(1)}/${c.maxKg}kg${overKg?' ⚠':''}` : '';
+      const lTxt  = c.maxL<99999  ? `${curL.toFixed(1)}/${c.maxL}L${overL?' ⚠':''}` : '';
+      const meta  = [kgTxt,lTxt].filter(Boolean).join('  ');
+      // show container hierarchy
+      const depth = ancestors(c.id).length;
+      const indent = '&nbsp;&nbsp;'.repeat(depth);
+      return `<button class="opt" ${over?'disabled':''} onclick="doItemMove('${c.id}')">
+        ${indent}${c.icon} ${c.name}
+        ${already>0?`<span style="font-size:8px;color:var(--green);margin-left:3px">(${already} sees)</span>`:''}
+        <span style="float:right;font-size:9px;color:${over?'var(--red)':'var(--dim)'}">${meta}</span>
+      </button>`;
+    }).join('');
+}
+
+function doItemMove(toCid) {
+  const item = ITEMS.find(i=>i.id===mId);
+  const q = mQty;
+  if ((itemQty[mId][mFrom]||0) < q) { log('⚠ Ei piisa','er'); return; }
+  itemQty[mId][mFrom] -= q;
+  itemQty[mId][toCid] = (itemQty[mId][toCid]||0) + q;
+  const toName = containers.find(c=>c.id===toCid)?.name||toCid;
+  const fromName = containers.find(c=>c.id===mFrom)?.name||mFrom;
+  log(`${q}× ${item.name}  ${fromName}→${toName}  (${(q*item.kg).toFixed(2)}kg/${(q*item.L).toFixed(2)}L)`,'ok');
+  closeModal('move-modal');
+  renderAll();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DRAG & DROP
+// ═══════════════════════════════════════════════════════════════════
+let dragItemId = null;
+let dragContId = null; // dragging a container itself
+
+function onItemDragStart(e, id) {
+  dragItemId = id; dragContId = null;
+  const item = ITEMS.find(i=>i.id===id);
+  document.getElementById('ghost').textContent = item.name;
+  document.getElementById('ghost').style.display = 'block';
+  e.dataTransfer.effectAllowed = 'move';
+  setTimeout(()=>document.querySelector(`[data-id="${id}"]`)?.classList.add('dragging-src'),0);
+}
+
+function onContDragStart(e, cid) {
+  dragContId = cid; dragItemId = null;
+  const c = containers.find(x=>x.id===cid);
+  document.getElementById('ghost').textContent = c.icon+' '+c.name;
+  document.getElementById('ghost').style.display = 'block';
+  e.dataTransfer.effectAllowed = 'move';
+  e.stopPropagation();
+}
+
+document.addEventListener('dragend', () => {
+  dragItemId = null; dragContId = null;
+  document.getElementById('ghost').style.display = 'none';
+  document.querySelectorAll('.pi').forEach(el=>el.classList.remove('dragging-src'));
+});
+document.addEventListener('dragover', e => {
+  const g = document.getElementById('ghost');
+  g.style.left = (e.clientX+14)+'px'; g.style.top = (e.clientY+14)+'px';
+});
+
+function onDragOver(e, cid) {
+  e.preventDefault(); e.stopPropagation();
+  document.getElementById(`cc-${cid}`)?.classList.add('over');
+}
+function onDragLeave(e, cid) {
+  document.getElementById(`cc-${cid}`)?.classList.remove('over');
+}
+function onDrop(e, cid) {
+  e.preventDefault(); e.stopPropagation();
+  document.getElementById(`cc-${cid}`)?.classList.remove('over');
+
+  if (dragContId) {
+    // dropping a container into another container
+    if (dragContId === cid) return;
+    if (ancestors(cid).includes(dragContId)) return; // prevent circular
+    contParent[dragContId] = cid === 'maas' ? null : cid;
+    const c = containers.find(x=>x.id===dragContId);
+    const t = containers.find(x=>x.id===cid);
+    log(`${c.icon} ${c.name} → ${t.name}`,'ok');
+    dragContId = null;
+    renderAll();
+    return;
+  }
+
+  if (dragItemId) {
+    // dropping an item — open modal from maas into target
+    const avail = iqty(dragItemId, 'maas');
+    if (avail <= 0) { log('Ei ole baasis saadaval','wn'); return; }
+    openItemMove(dragItemId, 'maas');
+    // pre-select target in modal after render
+    setTimeout(()=>{
+      const btn = document.querySelector(`#m-opts button[onclick="doItemMove('${cid}')"]`);
+      if (btn && !btn.disabled) { doItemMove(cid); }
+    }, 50);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MODAL HELPERS
+// ═══════════════════════════════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (id==='move-modal') { mId=null; mFrom=null; mQty=1; currentContMove=null; document.getElementById('qpick').style.display='flex'; }
+}
+document.querySelectorAll('.overlay').forEach(el =>
+  el.addEventListener('click', e => { if(e.target===el) closeModal(el.id); })
+);
+
+// ═══════════════════════════════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════════════════════════════
+
+
+// ═══════════════════════════════════════════════════════════════════
+// IMPORT
+// ═══════════════════════════════════════════════════════════════════
+let importRows = [];
+
+function openImportModal() {
+  document.getElementById('import-text').value = '';
+  document.getElementById('import-preview').style.display = 'none';
+  document.getElementById('import-tbody').innerHTML = '';
+  importRows = [];
+  openModal('import-modal');
+}
+
+// Parse a single value that might be "1kg", "0,5L", "4tk", "3" etc
+function parseVal(str) {
+  if (!str) return null;
+  str = str.toString().trim().replace(',', '.');
+  const num = parseFloat(str.replace(/[^0-9.]/g, ''));
+  return isNaN(num) ? null : num;
+}
+
+function parseUnit(str) {
+  if (!str) return 'tk';
+  const match = str.toString().match(/[a-zA-ZäöüõÄÖÜÕ]+/);
+  return match ? match[0] : 'tk';
+}
+
+function parseImportText(text) {
+  const rows = [];
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  for (const line of lines) {
+    // Split by tab, semicolon, or multiple spaces
+    const cols = line.split(/\t|;|,(?=\s)|(?<=\d)\s+(?=\d)|  +/).map(c => c.trim()).filter(c => c);
+    if (cols.length < 1) continue;
+    const name = cols[0];
+    if (!name) continue;
+
+    let n = 1, unit = 'tk', kg = 0.1, L = 0.1;
+
+    if (cols.length === 1) {
+      // just name
+    } else if (cols.length === 2) {
+      // name, qty (e.g. "4tk" or "4")
+      n = parseVal(cols[1]) || 1;
+      unit = parseUnit(cols[1]) || 'tk';
+    } else if (cols.length === 3) {
+      // name, qty, kg
+      n = parseVal(cols[1]) || 1;
+      unit = parseUnit(cols[1]) || 'tk';
+      kg = parseVal(cols[2]) || 0.1;
+    } else {
+      // name, qty, kg, L
+      n = parseVal(cols[1]) || 1;
+      unit = parseUnit(cols[1]) || 'tk';
+      kg = parseVal(cols[2]) || 0.1;
+      L = parseVal(cols[3]) || 0.1;
+    }
+
+    rows.push({name, n, unit, kg, L, cat: 'Määramata'});
+  }
+  return rows;
+}
+
+function parseImport() {
+  const text = document.getElementById('import-text').value.trim();
+  if (!text) return;
+  importRows = parseImportText(text);
+  renderImportPreview();
+}
+
+function renderImportPreview() {
+  if (importRows.length === 0) return;
+  const cats = [...Object.keys(CAT_COLORS), 'Määramata'];
+  document.getElementById('import-tbody').innerHTML = importRows.map((row, i) =>
+    `<tr>
+      <td><input value="${row.name}" oninput="importRows[${i}].name=this.value"></td>
+      <td><input type="number" value="${row.n}" style="width:50px" oninput="importRows[${i}].n=+this.value"></td>
+      <td><input value="${row.unit}" style="width:40px" oninput="importRows[${i}].unit=this.value"></td>
+      <td><input type="number" value="${row.kg}" step="0.001" style="width:55px" oninput="importRows[${i}].kg=+this.value"></td>
+      <td><input type="number" value="${row.L}" step="0.001" style="width:55px" oninput="importRows[${i}].L=+this.value"></td>
+      <td class="td-cat"><select onchange="importRows[${i}].cat=this.value">
+        ${cats.map(c => `<option value="${c}" ${row.cat===c?'selected':''}>${c}</option>`).join('')}
+      </select></td>
+      <td><button style="background:none;border:none;color:var(--dim);cursor:pointer;font-size:12px;" onclick="importRows.splice(${i},1);renderImportPreview()">✕</button></td>
+    </tr>`
+  ).join('');
+  document.getElementById('import-preview').style.display = 'block';
+}
+
+function doImport() {
+  let added = 0;
+  // Ensure Määramata exists in CAT_COLORS
+  if (!CAT_COLORS['Määramata']) CAT_COLORS['Määramata'] = '#607d8b';
+
+  importRows.forEach(row => {
+    if (!row.name.trim()) return;
+    const newId = Math.max(...ITEMS.map(i=>i.id)) + 1;
+    ITEMS.push({id:newId, name:row.name.trim(), cat:row.cat, n:row.n, unit:row.unit, kg:row.kg, L:row.L});
+    itemQty[newId] = {maas: row.n};
+    containers.forEach(c => { itemQty[newId][c.id] = 0; });
+    added++;
+  });
+
+  log(`⬆ Imporditud ${added} eset`, 'ok');
+  closeModal('import-modal');
+  // Switch to Määramata filter to show new items
+  if (importRows.some(r => r.cat === 'Määramata')) {
+    activeCat = 'Määramata';
+    renderFilter();
+  }
+  renderAll();
+  importRows = [];
+}
+
+// Excel file import using SheetJS
+async function handleFileImport(input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('file-drop').textContent = '⏳ Laen...';
+  
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type: 'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+      
+      // Convert to text format and parse
+      const textLines = rows
+        .filter(r => r.some(c => c !== ''))
+        .map(r => r.join('\t'));
+      
+      const text = textLines.join('\n');
+      document.getElementById('import-text').value = text;
+      document.getElementById('file-drop').textContent = `✓ ${file.name} laaditud (${rows.length} rida)`;
+      document.getElementById('file-drop').style.borderColor = 'var(--green)';
+      document.getElementById('file-drop').style.color = 'var(--green)';
+      parseImport();
+    } catch(err) {
+      document.getElementById('file-drop').textContent = '⚠ Viga faili lugemisel: ' + err.message;
+      document.getElementById('file-drop').style.borderColor = 'var(--red)';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// Drag & drop for file
+const fileDrop = document.getElementById('file-drop');
+fileDrop.addEventListener('dragover', e => { e.preventDefault(); fileDrop.style.borderColor='var(--purple)'; });
+fileDrop.addEventListener('dragleave', () => { fileDrop.style.borderColor=''; });
+fileDrop.addEventListener('drop', e => {
+  e.preventDefault();
+  fileDrop.style.borderColor='';
+  const f = e.dataTransfer.files[0];
+  if (f) {
+    const inp = document.getElementById('file-input');
+    // Create a DataTransfer to set files
+    const dt = new DataTransfer();
+    dt.items.add(f);
+    inp.files = dt.files;
+    handleFileImport(inp);
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// ITEM EDIT / ADD / DELETE
+// ═══════════════════════════════════════════════════════════════════
+let editItemId = null;
+let editItemCat = null;
+
+function openItemEditModal(id) {
+  editItemId = id;
+  const isNew = id === null;
+  document.getElementById('ie-title').textContent = isNew ? '+ LISA ESE' : 'MUUDA ESET';
+  document.getElementById('ie-del-btn').style.display = isNew ? 'none' : 'block';
+
+  const item = isNew ? null : ITEMS.find(i => i.id === id);
+  document.getElementById('ie-name').value  = item ? item.name : '';
+  document.getElementById('ie-n').value     = item ? item.n    : 1;
+  document.getElementById('ie-unit').value  = item ? item.unit : 'tk';
+  document.getElementById('ie-kg').value    = item ? item.kg   : '';
+  document.getElementById('ie-l').value     = item ? item.L    : '';
+  editItemCat = item ? item.cat : Object.keys(CAT_COLORS)[0];
+
+  // Build category picker
+  document.getElementById('ie-cat').innerHTML = Object.keys(CAT_COLORS).map(c =>
+    `<button class="cat-sel-btn ${editItemCat===c?'on':''}" onclick="pickEditCat('${c}')">${c}</button>`
+  ).join('');
+
+  openModal('item-edit-modal');
+  document.getElementById('ie-name').focus();
+}
+
+function pickEditCat(c) {
+  editItemCat = c;
+  document.querySelectorAll('.cat-sel-btn').forEach(el =>
+    el.classList.toggle('on', el.textContent === c)
+  );
+}
+
+function saveItemEdit() {
+  const name = document.getElementById('ie-name').value.trim();
+  if (!name) { document.getElementById('ie-name').focus(); return; }
+  const n    = parseInt(document.getElementById('ie-n').value)   || 1;
+  const unit = document.getElementById('ie-unit').value.trim()   || 'tk';
+  const kg   = parseFloat(document.getElementById('ie-kg').value)|| 0.1;
+  const L    = parseFloat(document.getElementById('ie-l').value) || 0.1;
+  const cat  = editItemCat;
+
+  if (editItemId === null) {
+    // Add new item
+    const newId = Math.max(...ITEMS.map(i=>i.id)) + 1;
+    ITEMS.push({id:newId, name, cat, n, unit, kg, L});
+    itemQty[newId] = {maas: n};
+    containers.forEach(c => { if (!itemQty[newId][c.id]) itemQty[newId][c.id] = 0; });
+    log(`+ Lisatud: ${name} (${n} ${unit})`, 'ok');
+  } else {
+    // Edit existing
+    const item = ITEMS.find(i => i.id === editItemId);
+    const oldN = item.n;
+    item.name = name; item.cat = cat; item.n = n;
+    item.unit = unit; item.kg = kg; item.L = L;
+    // Adjust maas qty if total changed
+    const placed = containers.filter(c=>c.id!=='maas').reduce((s,c)=>s+(itemQty[item.id][c.id]||0),0);
+    itemQty[item.id]['maas'] = Math.max(0, n - placed);
+    log(`✏ Muudetud: ${name}`, 'ok');
+  }
+
+  closeModal('item-edit-modal');
+  renderAll();
+}
+
+function deleteItem() {
+  if (editItemId === null) return;
+  const item = ITEMS.find(i => i.id === editItemId);
+  if (!confirm(`Kustuta "${item.name}"? See eemaldab eseme kõikidest konteinerites.`)) return;
+  const idx = ITEMS.findIndex(i => i.id === editItemId);
+  ITEMS.splice(idx, 1);
+  delete itemQty[editItemId];
+  log(`✕ Kustutatud: ${item.name}`, 'wn');
+  closeModal('item-edit-modal');
+  renderAll();
+}
+
+function renderAll() {
+  renderPool();
+  renderContainers();
+  renderStats();
+  // autosave
+  saveState();
+  const ind = document.getElementById('save-indicator');
+  if (ind) {
+    ind.textContent = '✓ SALVESTATUD';
+    ind.style.color = 'var(--green)';
+    clearTimeout(ind._t);
+    ind._t = setTimeout(() => { ind.textContent = ''; }, 2000);
+  }
+}
+
+// Insert save/load JS
+
+// ═══════════════════════════════════════════════════════════════════
+// SALVESTAMINE / LAADIMINE (localStorage)
+// ═══════════════════════════════════════════════════════════════════
+const SAVE_KEY = 'inventuur_v1';
+
+function saveState() {
+  try {
+    const data = {
+      items: ITEMS,
+      itemQty: itemQty,
+      containers: containers,
+      contParent: contParent,
+      expanded: expanded,
+      activeCat: activeCat,
+      catColors: CAT_COLORS,
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch(e) {
+    console.warn('Salvestamine ebaõnnestus:', e);
+  }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+
+    // Restore ITEMS
+    ITEMS.length = 0;
+    (data.items || []).forEach(i => ITEMS.push(i));
+
+    // Restore itemQty
+    Object.keys(itemQty).forEach(k => delete itemQty[k]);
+    Object.assign(itemQty, data.itemQty || {});
+
+    // Restore containers
+    containers.length = 0;
+    (data.containers || []).forEach(c => containers.push(c));
+
+    // Restore contParent
+    Object.keys(contParent).forEach(k => delete contParent[k]);
+    Object.assign(contParent, data.contParent || {});
+
+    // Restore expanded
+    Object.assign(expanded, data.expanded || {});
+
+    // Restore CAT_COLORS (in case custom categories added)
+    Object.assign(CAT_COLORS, data.catColors || {});
+
+    activeCat = data.activeCat || 'Kõik';
+    return true;
+  } catch(e) {
+    console.warn('Laadimine ebaõnnestus:', e);
+    return false;
+  }
+}
+
+function resetState() {
+  if (!confirm('Lähtesta kõik? Kaotad kõik muudatused ja paigutused!')) return;
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+}
+
+
+
+// Try to load saved state, else use defaults
+const loaded = loadState();
+if (!loaded) {
+  // first time — init fresh
+  initItemQty();
+  containers.forEach(c => { contParent[c.id] = null; });
+}
+
+renderFilter();
+renderAll();
+if (loaded) {
+  log('💾 Eelmine seis taastatud', 'ok');
+} else {
+  log(`Laaditud — ${ITEMS.length} eset, ${ITEMS.reduce((s,i)=>s+i.n*i.kg,0).toFixed(1)}kg / ${ITEMS.reduce((s,i)=>s+i.n*i.L,0).toFixed(1)}L`,'ok');
+}
+</script>
+</body>
+</html>
